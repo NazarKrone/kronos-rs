@@ -1,0 +1,60 @@
+{
+  "format_tag": 14739506,
+  "name": "Simple: EMA cross short",
+  "coin": "BTC",
+  "interval": "4h",
+  "side": "short",
+  "conditions": [
+    "sig"
+  ],
+  "exit": {
+    "atr_len": 14,
+    "stop_atr": 2,
+    "target_atr": 4,
+    "max_bars": 60
+  },
+  "risk": {
+    "risk_per_trade": 0.01,
+    "max_leverage": 3.0,
+    "max_notional_usd": 20000.0,
+    "daily_loss_stop": 0.03,
+    "cooldown_bars": 2
+  },
+  "graph": {
+    "nodes": [
+      {
+        "id": "close",
+        "op": "field",
+        "field": "close",
+        "label": "Close"
+      },
+      {
+        "id": "fast",
+        "op": "ema",
+        "len": 9,
+        "inputs": [
+          "close"
+        ],
+        "label": "EMA 9"
+      },
+      {
+        "id": "slow",
+        "op": "ema",
+        "len": 50,
+        "inputs": [
+          "close"
+        ],
+        "label": "EMA 50"
+      },
+      {
+        "id": "sig",
+        "op": "cross_below",
+        "inputs": [
+          "fast",
+          "slow"
+        ],
+        "label": "EMA 9 crosses below EMA 50"
+      }
+    ]
+  }
+}

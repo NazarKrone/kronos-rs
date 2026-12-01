@@ -1,0 +1,19 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/kronos-core",
+    "crates/kronos-backtest",
+    "crates/kronos-flowhist",
+    "crates/kronos-options",
+    "crates/kronos-terminal",
+]
+
+[workspace.package]
+edition = "2024"
+rust-version = "1.95"
+license = "AGPL-3.0-only"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

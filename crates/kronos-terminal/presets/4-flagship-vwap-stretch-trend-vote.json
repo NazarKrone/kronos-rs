@@ -1,0 +1,255 @@
+{
+  "format_tag": 14739506,
+  "name": "Flagship: VWAP stretch with trend vote",
+  "coin": "SOL",
+  "interval": "4h",
+  "side": "short",
+  "conditions": [
+    "regime",
+    "trig_rec",
+    "rsi_ok",
+    "vol_ok",
+    "guard"
+  ],
+  "exit": {
+    "atr_len": 14,
+    "stop_atr": 2,
+    "target_atr": 4,
+    "max_bars": 60
+  },
+  "risk": {
+    "risk_per_trade": 0.01,
+    "max_leverage": 3.0,
+    "max_notional_usd": 20000.0,
+    "daily_loss_stop": 0.03,
+    "cooldown_bars": 2
+  },
+  "graph": {
+    "nodes": [
+      {
+        "id": "close",
+        "op": "field",
+        "field": "close",
+        "label": "Close"
+      },
+      {
+        "id": "slow",
+        "op": "ema",
+        "len": 200,
+        "inputs": [
+          "close"
+        ],
+        "label": "EMA 200"
+      },
+      {
+        "id": "reg_core",
+        "op": "lt",
+        "inputs": [
+          "close",
+          "slow"
+        ],
+        "label": "Close below EMA 200"
+      },
+      {
+        "id": "vw",
+        "op": "vwap",
+        "len": 48,
+        "label": "VWAP 48"
+      },
+      {
+        "id": "fac",
+        "op": "const",
+        "value": 0.98,
+        "label": "0.98"
+      },
+      {
+        "id": "vlvl",
+        "op": "mul",
+        "inputs": [
+          "vw",
+          "fac"
+        ],
+        "label": "VWAP minus 2%"
+      },
+      {
+        "id": "trig_core",
+        "op": "lt",
+        "inputs": [
+          "close",
+          "vlvl"
+        ],
+        "label": "Close 2% below VWAP"
+      },
+      {
+        "id": "rsi",
+        "op": "rsi",
+        "len": 14,
+        "inputs": [
+          "close"
+        ],
+        "label": "RSI 14"
+      },
+      {
+        "id": "r50",
+        "op": "const",
+        "value": 50,
+        "label": "50"
+      },
+      {
+        "id": "rsi_dir",
+        "op": "lt",
+        "inputs": [
+          "rsi",
+          "r50"
+        ],
+        "label": "RSI below 50"
+      },
+      {
+        "id": "mid",
+        "op": "ema",
+        "len": 50,
+        "inputs": [
+          "close"
+        ],
+        "label": "EMA 50"
+      },
+      {
+        "id": "mid_dir",
+        "op": "lt",
+        "inputs": [
+          "close",
+          "mid"
+        ],
+        "label": "Close below EMA 50"
+      },
+      {
+        "id": "regime",
+        "op": "at_least",
+        "k": 2,
+        "inputs": [
+          "reg_core",
+          "rsi_dir",
+          "mid_dir"
+        ],
+        "label": "2 of 3 trend votes"
+      },
+      {
+        "id": "trig_rec",
+        "op": "recent",
+        "bars": 3,
+        "inputs": [
+          "trig_core"
+        ],
+        "label": "Below band in last 3 candles"
+      },
+      {
+        "id": "rlo",
+        "op": "const",
+        "value": 25,
+        "label": "25"
+      },
+      {
+        "id": "rhi",
+        "op": "const",
+        "value": 60,
+        "label": "60"
+      },
+      {
+        "id": "rsi_ok",
+        "op": "between",
+        "inputs": [
+          "rsi",
+          "rlo",
+          "rhi"
+        ],
+        "label": "RSI between 25 and 60"
+      },
+      {
+        "id": "vol",
+        "op": "field",
+        "field": "volume",
+        "label": "Volume"
+      },
+      {
+        "id": "vavg",
+        "op": "sma",
+        "len": 20,
+        "inputs": [
+          "vol"
+        ],
+        "label": "Volume SMA 20"
+      },
+      {
+        "id": "vmul",
+        "op": "const",
+        "value": 1.0,
+        "label": "1.0"
+      },
+      {
+        "id": "vthr",
+        "op": "mul",
+        "inputs": [
+          "vavg",
+          "vmul"
+        ],
+        "label": "Average volume"
+      },
+      {
+        "id": "vol_ok",
+        "op": "gt",
+        "inputs": [
+          "vol",
+          "vthr"
+        ],
+        "label": "Volume above average"
+      },
+      {
+        "id": "atr",
+        "op": "atr",
+        "len": 14,
+        "label": "ATR 14"
+      },
+      {
+        "id": "dist0",
+        "op": "sub",
+        "inputs": [
+          "slow",
+          "close"
+        ],
+        "label": "EMA 200 minus close"
+      },
+      {
+        "id": "dist",
+        "op": "div",
+        "inputs": [
+          "dist0",
+          "atr"
+        ],
+        "label": "Distance in ATR"
+      },
+      {
+        "id": "sak",
+        "op": "const",
+        "value": 3.0,
+        "label": "3.0"
+      },
+      {
+        "id": "far",
+        "op": "gt",
+        "inputs": [
+          "dist",
+          "sak"
+        ],
+        "label": "Over 3 ATR below EMA 200"
+      },
+      {
+        "id": "guard",
+        "op": "not",
+        "inputs": [
+          "far"
+        ],
+        "label": "Not over-stretched"
+      }
+    ]
+  }
+}

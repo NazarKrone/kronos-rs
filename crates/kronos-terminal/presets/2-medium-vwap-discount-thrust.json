@@ -1,0 +1,107 @@
+{
+  "format_tag": 14739506,
+  "name": "Medium: VWAP discount with downward thrust",
+  "coin": "SOL",
+  "interval": "4h",
+  "side": "short",
+  "conditions": [
+    "sig",
+    "trend",
+    "x_c"
+  ],
+  "exit": {
+    "atr_len": 14,
+    "stop_atr": 2.0,
+    "target_atr": 4.0,
+    "max_bars": 60
+  },
+  "risk": {
+    "risk_per_trade": 0.01,
+    "max_leverage": 3.0,
+    "max_notional_usd": 20000.0,
+    "daily_loss_stop": 0.03,
+    "cooldown_bars": 2
+  },
+  "graph": {
+    "nodes": [
+      {
+        "id": "close",
+        "op": "field",
+        "field": "close",
+        "label": "Close"
+      },
+      {
+        "id": "vw",
+        "op": "vwap",
+        "len": 48,
+        "label": "VWAP 48"
+      },
+      {
+        "id": "fac",
+        "op": "const",
+        "value": 0.98,
+        "label": "0.98"
+      },
+      {
+        "id": "lvl",
+        "op": "mul",
+        "inputs": [
+          "vw",
+          "fac"
+        ],
+        "label": "VWAP minus 2%"
+      },
+      {
+        "id": "sig",
+        "op": "lt",
+        "inputs": [
+          "close",
+          "lvl"
+        ],
+        "label": "Close 2% below VWAP"
+      },
+      {
+        "id": "tr",
+        "op": "ema",
+        "len": 200,
+        "inputs": [
+          "close"
+        ],
+        "label": "EMA 200"
+      },
+      {
+        "id": "trend",
+        "op": "lt",
+        "inputs": [
+          "close",
+          "tr"
+        ],
+        "label": "Close below EMA 200"
+      },
+      {
+        "id": "x_ch",
+        "op": "change",
+        "bars": 6,
+        "inputs": [
+          "close"
+        ],
+        "label": "Change 6 candles"
+      },
+      {
+        "id": "x_t",
+        "op": "const",
+        "value": -1.0,
+        "label": "-1%"
+      },
+      {
+        "id": "x_c",
+        "op": "lt",
+        "inputs": [
+          "x_ch",
+          "x_t"
+        ],
+        "label": "Down over 1% in 6 candles"
+      }
+    ]
+  }
+}

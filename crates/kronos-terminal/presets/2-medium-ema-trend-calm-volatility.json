@@ -1,0 +1,96 @@
+{
+  "format_tag": 14739506,
+  "name": "Medium: EMA trend in calm volatility",
+  "coin": "ETH",
+  "interval": "4h",
+  "side": "long",
+  "conditions": [
+    "st",
+    "pos",
+    "x_c"
+  ],
+  "exit": {
+    "atr_len": 14,
+    "stop_atr": 2.0,
+    "target_atr": 4.0,
+    "max_bars": 60
+  },
+  "risk": {
+    "risk_per_trade": 0.01,
+    "max_leverage": 3.0,
+    "max_notional_usd": 20000.0,
+    "daily_loss_stop": 0.03,
+    "cooldown_bars": 2
+  },
+  "graph": {
+    "nodes": [
+      {
+        "id": "close",
+        "op": "field",
+        "field": "close",
+        "label": "Close"
+      },
+      {
+        "id": "fast",
+        "op": "ema",
+        "len": 20,
+        "inputs": [
+          "close"
+        ],
+        "label": "EMA 20"
+      },
+      {
+        "id": "slow",
+        "op": "ema",
+        "len": 100,
+        "inputs": [
+          "close"
+        ],
+        "label": "EMA 100"
+      },
+      {
+        "id": "st",
+        "op": "gt",
+        "inputs": [
+          "fast",
+          "slow"
+        ],
+        "label": "EMA 20 above EMA 100"
+      },
+      {
+        "id": "pos",
+        "op": "gt",
+        "inputs": [
+          "close",
+          "fast"
+        ],
+        "label": "Close above EMA 20"
+      },
+      {
+        "id": "x_vr",
+        "op": "vol_ratio",
+        "fast": 5,
+        "slow": 20,
+        "inputs": [
+          "close"
+        ],
+        "label": "Volatility 5/20"
+      },
+      {
+        "id": "x_k",
+        "op": "const",
+        "value": 1.0,
+        "label": "1.0"
+      },
+      {
+        "id": "x_c",
+        "op": "lt",
+        "inputs": [
+          "x_vr",
+          "x_k"
+        ],
+        "label": "Volatility below normal"
+      }
+    ]
+  }
+}

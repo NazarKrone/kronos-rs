@@ -1,0 +1,70 @@
+{
+  "format_tag": 14739506,
+  "name": "Simple: Pullback in an uptrend",
+  "coin": "ETH",
+  "interval": "4h",
+  "side": "long",
+  "conditions": [
+    "trend",
+    "sig"
+  ],
+  "exit": {
+    "atr_len": 14,
+    "stop_atr": 2,
+    "target_atr": 6,
+    "max_bars": 30
+  },
+  "risk": {
+    "risk_per_trade": 0.01,
+    "max_leverage": 3.0,
+    "max_notional_usd": 20000.0,
+    "daily_loss_stop": 0.03,
+    "cooldown_bars": 2
+  },
+  "graph": {
+    "nodes": [
+      {
+        "id": "close",
+        "op": "field",
+        "field": "close",
+        "label": "Close"
+      },
+      {
+        "id": "tr",
+        "op": "ema",
+        "len": 200,
+        "inputs": [
+          "close"
+        ],
+        "label": "EMA 200"
+      },
+      {
+        "id": "ma",
+        "op": "sma",
+        "len": 10,
+        "inputs": [
+          "close"
+        ],
+        "label": "SMA 10"
+      },
+      {
+        "id": "trend",
+        "op": "gt",
+        "inputs": [
+          "close",
+          "tr"
+        ],
+        "label": "Close above EMA 200"
+      },
+      {
+        "id": "sig",
+        "op": "cross_above",
+        "inputs": [
+          "close",
+          "ma"
+        ],
+        "label": "Close crosses above SMA 10"
+      }
+    ]
+  }
+}

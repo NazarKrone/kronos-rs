@@ -1,0 +1,48 @@
+{
+ "jsonrpc": "2.0",
+ "result": {
+  "timestamp": 1796067496618,
+  "state": "open",
+  "stats": {
+   "high": null,
+   "low": null,
+   "price_change": null,
+   "volume": 0.0,
+   "volume_delayed": 0.0,
+   "volume_realtime": 0.0,
+   "volume_delayed_usd": 0.0,
+   "volume_realtime_usd": 0.0,
+   "volume_usd": 0.0
+  },
+  "greeks": {
+   "delta": 0.90173,
+   "gamma": 1e-05,
+   "vega": 57.37423,
+   "theta": -15.23975,
+   "rho": 104.81653
+  },
+  "index_price": 58041.37,
+  "instrument_name": "BTC-26MAR27-40000-C",
+  "last_price": 0.3765,
+  "settlement_price": 0.35637019,
+  "min_price": 0.307,
+  "max_price": 0.3795,
+  "open_interest": 104.1,
+  "mark_price": 0.3391,
+  "interest_rate": 0.0,
+  "best_ask_price": 0.341,
+  "best_bid_price": 0.3365,
+  "estimated_delivery_price": 58041.37,
+  "mark_iv": 61.37,
+  "bid_iv": 58.7,
+  "ask_iv": 63.35,
+  "underlying_price": 58858.49,
+  "underlying_index": "BTC-26MAR27",
+  "best_ask_amount": 12.0,
+  "best_bid_amount": 12.0
+ },
+ "usIn": 1796067497699340,
+ "usOut": 1796067497699621,
+ "usDiff": 281,
+ "testnet": false
+}

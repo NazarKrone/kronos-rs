@@ -1,0 +1,183 @@
+{
+  "format_tag": 14739506,
+  "name": "Complex: Bearish momentum streak",
+  "coin": "ETH",
+  "interval": "4h",
+  "side": "short",
+  "conditions": [
+    "regime",
+    "held",
+    "break"
+  ],
+  "exit": {
+    "atr_len": 14,
+    "stop_atr": 1.5,
+    "target_atr": 5,
+    "max_bars": 80
+  },
+  "risk": {
+    "risk_per_trade": 0.01,
+    "max_leverage": 3.0,
+    "max_notional_usd": 20000.0,
+    "daily_loss_stop": 0.03,
+    "cooldown_bars": 2
+  },
+  "graph": {
+    "nodes": [
+      {
+        "id": "close",
+        "op": "field",
+        "field": "close",
+        "label": "Close"
+      },
+      {
+        "id": "ema_s",
+        "op": "ema",
+        "len": 50,
+        "inputs": [
+          "close"
+        ],
+        "label": "EMA 50"
+      },
+      {
+        "id": "ema_f",
+        "op": "ema",
+        "len": 10,
+        "inputs": [
+          "close"
+        ],
+        "label": "EMA 10"
+      },
+      {
+        "id": "zero",
+        "op": "const",
+        "value": 0,
+        "label": "0"
+      },
+      {
+        "id": "rsi",
+        "op": "rsi",
+        "len": 14,
+        "inputs": [
+          "close"
+        ],
+        "label": "RSI 14"
+      },
+      {
+        "id": "rsi_lvl",
+        "op": "const",
+        "value": 55,
+        "label": "55"
+      },
+      {
+        "id": "weak",
+        "op": "lt",
+        "inputs": [
+          "rsi",
+          "rsi_lvl"
+        ],
+        "label": "RSI below 55"
+      },
+      {
+        "id": "below_s",
+        "op": "lt",
+        "inputs": [
+          "close",
+          "ema_s"
+        ],
+        "label": "Close below EMA 50"
+      },
+      {
+        "id": "chg_c",
+        "op": "change",
+        "bars": 20,
+        "inputs": [
+          "close"
+        ],
+        "label": "Change 20 candles"
+      },
+      {
+        "id": "falling_c",
+        "op": "lt",
+        "inputs": [
+          "chg_c",
+          "zero"
+        ],
+        "label": "20-candle change negative"
+      },
+      {
+        "id": "chg_f",
+        "op": "change",
+        "bars": 20,
+        "inputs": [
+          "ema_f"
+        ],
+        "label": "EMA 10 change, 20 candles"
+      },
+      {
+        "id": "falling_f",
+        "op": "lt",
+        "inputs": [
+          "chg_f",
+          "zero"
+        ],
+        "label": "EMA 10 falling"
+      },
+      {
+        "id": "regime",
+        "op": "at_least",
+        "k": 2,
+        "inputs": [
+          "below_s",
+          "falling_c",
+          "falling_f"
+        ],
+        "label": "2 of 3 bearish votes"
+      },
+      {
+        "id": "held",
+        "op": "streak",
+        "bars": 3,
+        "inputs": [
+          "weak"
+        ],
+        "label": "RSI weak for 3 candles"
+      },
+      {
+        "id": "low_n",
+        "op": "lowest",
+        "len": 10,
+        "inputs": [
+          "close"
+        ],
+        "label": "Lowest close 10"
+      },
+      {
+        "id": "prev_low",
+        "op": "delay",
+        "bars": 1,
+        "inputs": [
+          "low_n"
+        ],
+        "label": "Prior low"
+      },
+      {
+        "id": "new_low",
+        "op": "lt",
+        "inputs": [
+          "close",
+          "prev_low"
+        ],
+        "label": "Close below prior low"
+      },
+      {
+        "id": "break",
+        "op": "rises",
+        "inputs": [
+          "new_low"
+        ],
+        "label": "New low candle"
+      }
+    ]
+  }
+}

@@ -1,0 +1,176 @@
+{
+  "format_tag": 14739506,
+  "name": "Complex: Momentum vote in a downtrend",
+  "coin": "SOL",
+  "interval": "4h",
+  "side": "short",
+  "conditions": [
+    "rv",
+    "trend",
+    "dband"
+  ],
+  "exit": {
+    "atr_len": 14,
+    "stop_atr": 2,
+    "target_atr": 4,
+    "max_bars": 60
+  },
+  "risk": {
+    "risk_per_trade": 0.01,
+    "max_leverage": 3.0,
+    "max_notional_usd": 20000.0,
+    "daily_loss_stop": 0.03,
+    "cooldown_bars": 2
+  },
+  "graph": {
+    "nodes": [
+      {
+        "id": "close",
+        "op": "field",
+        "field": "close",
+        "label": "Close"
+      },
+      {
+        "id": "tr",
+        "op": "ema",
+        "len": 100,
+        "inputs": [
+          "close"
+        ],
+        "label": "EMA 100"
+      },
+      {
+        "id": "trend",
+        "op": "lt",
+        "inputs": [
+          "close",
+          "tr"
+        ],
+        "label": "Close below EMA 100"
+      },
+      {
+        "id": "c5",
+        "op": "change",
+        "bars": 5,
+        "inputs": [
+          "close"
+        ],
+        "label": "Change 5 candles %"
+      },
+      {
+        "id": "t5",
+        "op": "const",
+        "value": -2.5,
+        "label": "-2.5%"
+      },
+      {
+        "id": "m5",
+        "op": "lt",
+        "inputs": [
+          "c5",
+          "t5"
+        ],
+        "label": "Down over 2.5% in 5 candles"
+      },
+      {
+        "id": "c10",
+        "op": "change",
+        "bars": 10,
+        "inputs": [
+          "close"
+        ],
+        "label": "Change 10 candles %"
+      },
+      {
+        "id": "t10",
+        "op": "const",
+        "value": -4,
+        "label": "-4%"
+      },
+      {
+        "id": "m10",
+        "op": "lt",
+        "inputs": [
+          "c10",
+          "t10"
+        ],
+        "label": "Down over 4% in 10 candles"
+      },
+      {
+        "id": "c20",
+        "op": "change",
+        "bars": 20,
+        "inputs": [
+          "close"
+        ],
+        "label": "Change 20 candles %"
+      },
+      {
+        "id": "t20",
+        "op": "const",
+        "value": -6,
+        "label": "-6%"
+      },
+      {
+        "id": "m20",
+        "op": "lt",
+        "inputs": [
+          "c20",
+          "t20"
+        ],
+        "label": "Down over 6% in 20 candles"
+      },
+      {
+        "id": "vote",
+        "op": "at_least",
+        "k": 2,
+        "inputs": [
+          "m5",
+          "m10",
+          "m20"
+        ],
+        "label": "2 of 3 drops"
+      },
+      {
+        "id": "rv",
+        "op": "recent",
+        "bars": 3,
+        "inputs": [
+          "vote"
+        ],
+        "label": "2 of 3 drops in last 3 candles"
+      },
+      {
+        "id": "ratio",
+        "op": "div",
+        "inputs": [
+          "close",
+          "tr"
+        ],
+        "label": "Close / EMA 100"
+      },
+      {
+        "id": "dlo",
+        "op": "const",
+        "value": 0.9,
+        "label": "0.90"
+      },
+      {
+        "id": "dhi",
+        "op": "const",
+        "value": 0.98,
+        "label": "0.98"
+      },
+      {
+        "id": "dband",
+        "op": "between",
+        "inputs": [
+          "ratio",
+          "dlo",
+          "dhi"
+        ],
+        "label": "2% to 10% below EMA 100"
+      }
+    ]
+  }
+}

@@ -1,0 +1,96 @@
+{
+  "format_tag": 14739506,
+  "name": "Medium: Band fade in a downtrend",
+  "coin": "SOL",
+  "interval": "4h",
+  "side": "short",
+  "conditions": [
+    "trend",
+    "stretch_rec",
+    "trig"
+  ],
+  "exit": {
+    "atr_len": 14,
+    "stop_atr": 1.5,
+    "target_atr": 5,
+    "max_bars": 40
+  },
+  "risk": {
+    "risk_per_trade": 0.01,
+    "max_leverage": 3.0,
+    "max_notional_usd": 20000.0,
+    "daily_loss_stop": 0.03,
+    "cooldown_bars": 2
+  },
+  "graph": {
+    "nodes": [
+      {
+        "id": "close",
+        "op": "field",
+        "field": "close",
+        "label": "Close"
+      },
+      {
+        "id": "open",
+        "op": "field",
+        "field": "open",
+        "label": "Open"
+      },
+      {
+        "id": "ema_t",
+        "op": "ema",
+        "len": 200,
+        "inputs": [
+          "close"
+        ],
+        "label": "EMA 200"
+      },
+      {
+        "id": "trend",
+        "op": "lt",
+        "inputs": [
+          "close",
+          "ema_t"
+        ],
+        "label": "Close below EMA 200"
+      },
+      {
+        "id": "band",
+        "op": "boll_upper",
+        "len": 20,
+        "k": 1.5,
+        "inputs": [
+          "close"
+        ],
+        "label": "Upper band 20, 1.5 sd"
+      },
+      {
+        "id": "stretch",
+        "op": "gt",
+        "inputs": [
+          "close",
+          "band"
+        ],
+        "label": "Close above upper band"
+      },
+      {
+        "id": "trig",
+        "op": "lt",
+        "inputs": [
+          "close",
+          "open"
+        ],
+        "label": "Red candle"
+      },
+      {
+        "id": "stretch_rec",
+        "op": "recent",
+        "bars": 2,
+        "inputs": [
+          "stretch"
+        ],
+        "label": "Above band in last 2 candles"
+      }
+    ]
+  }
+}
