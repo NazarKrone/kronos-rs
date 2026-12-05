@@ -1,18 +1,18 @@
 # KRONOS manual
 
-A short guide to the build of 1 December 2026. The README has the full detail.
+A short guide to the build of 5 December 2026. The README has the full detail.
 
 ## TL;DR
 
 - **What it is.** A desktop app for crypto perps on Hyperliquid. (A perp is a futures contract that follows a coin's price and never expires.) You build a trading rule from small boxes, watch it on a live chart and test it on past candles.
-- **What it needs.** Rust and an internet connection. No account and no API key.
-- **What it never does.** It never sends a real order. All trading inside it is on paper.
+- **What it needs.** Rust and an internet connection. An API wallet key only if you want real orders.
+- **What it does not do by itself.** It never sends a real order unless you arm real orders. All trading is on paper until then.
 - **How to start.** Run `cargo run --release -p kronos-terminal` in the folder.
 - **Lost?** The app explains itself. Click the **Guide** icon on the left rail (the circled i), read the sentence at the top of each screen, or hover any button or number.
 
 ![The chart view](docs/img/01-chart.png)
 
-The first thing you see. Candles with Bollinger bands and Fibonacci levels, three dashed lines from the option market (GEX), buying minus selling under the price with the yellow CVD line, then volume and RSI. The sentence at the top explains the screen. The switches are explained in a table further down.
+The first thing you see. The strategy bar on top, a yellow banner when the strategy's rule is met on the newest candle, candles with Bollinger bands and Fibonacci levels, blue triangles where the rule fired and gold ones where the backtest traded, three dashed lines from the option market (GEX), buying minus selling under the price with the yellow CVD line, then volume and RSI. The sentence at the top explains the screen. The switches are explained in a table further down.
 
 ## The app explains itself
 
@@ -37,7 +37,7 @@ The Guide page inside the app. It starts from zero: what a candle is, what long 
 | **Left rail** | far left | Builder, Presets (the strategy list), Chart, Results, Options, Guide. Bot settings sit at the bottom. |
 | **Tip bar** | under the two bars | One or two plain sentences about the screen you are on. **Hide tips** removes it; the Guide brings it back. |
 | **Market bar** | top | Coin, price, funding, open interest, feed status, Replay, candle size (1m to 1w). Replay steps through past candles with the arrow keys and shows only what was known at each one. |
-| **Strategy bar** | under it | Strategy picker, Manual or Auto (paper), Alerts, how many conditions are met now, and Enter trade for a paper entry. |
+| **Strategy bar** | under it | Strategy picker, Manual or Auto (paper), Alerts, how many conditions are met now, and Enter trade for a paper entry. Enter trade turns into Enter real trade while real orders are armed and the chart is current. |
 | **Chart strip** | left of the candles | Switches for what is drawn on the chart. See the table below. |
 
 | Switch | What it draws |
@@ -58,6 +58,10 @@ The Guide page inside the app. It starts from zero: what a candle is, what long 
 2. Click **Results** in the left rail.
 3. Read four cards first (their labels are in capitals in the app): **Total return**, **Max drawdown** (the deepest dip from a peak), **Profit factor** (money won divided by money lost) and **Trades**.
 
+![The flagship strategy on SOL 4h](docs/img/02-flagship.png)
+
+The flagship strategy, VWAP stretch with trend vote, on SOL four-hour candles. Blue triangles are its signals; gold triangles and circles are the trades its backtest took.
+
 Ten strategies ship with the app: three simple, three medium, three complex and one large example. All ten made money after fees, slippage and funding in the backtest on four-hour candles from August 2024 to November 2026.
 
 **Past profit is not a promise.** Three things to know before you trust them:
@@ -70,7 +74,7 @@ Ten strategies ship with the app: three simple, three medium, three complex and 
 
 ![The builder](docs/img/03-builder.png)
 
-The builder. Boxes on the left, your rule in the middle, its results below.
+The builder with the flagship strategy open. Boxes on the left, the rule in the middle, its results below.
 
 - **Start fresh.** Choose **+ New strategy** at the bottom of the strategy picker, or at the top of the Presets list. You get an empty rule with one price box, on the market on your screen.
 - **Add a box.** Click it in the list on the left, or drag it onto the canvas.
@@ -100,6 +104,10 @@ One backtest is one path through history. These tabs show how much of the result
 | **Monte Carlo** | If the same trades came in a different order, how bad could it get? |
 | **Stress test** | Does it still work on the newest 30% of candles, and with double or triple costs? |
 | **Trades** | Every trade in a list, with an Export CSV button. |
+
+![Equity](docs/img/05-equity.png)
+
+The Equity tab for the flagship strategy: the account after every candle, from a $10,000 start. Flat stretches are times with no open trade.
 
 ![Monte Carlo](docs/img/06-monte-carlo.png)
 
@@ -147,9 +155,43 @@ Three warnings, and the page repeats them:
 - **Deribit's open interest is 8 hours old.** Deribit says so in its own documentation. Bybit is the default source.
 - **Net drift is one exchange's flow.** It shows what takers paid for, not who holds what.
 
+## Real orders (optional)
+
+Real orders are off at every start, and nothing about them is saved. Start on testnet, Hyperliquid's practice exchange with test money.
+
+- **What an API wallet is.** A second key that your Hyperliquid account approves to place trades for it. Hyperliquid's docs give it no withdraw action: it can trade, it cannot withdraw. A leaked key can still lose money through bad trades. Never paste your main wallet key; KRONOS refuses it.
+- **Where to make one.** The API page of the Hyperliquid web app, https://app.hyperliquid.xyz/API, or the same page on the testnet site, app.hyperliquid-testnet.xyz. Test money comes from Hyperliquid's testnet faucet, which asks for an earlier mainnet deposit from the same address.
+- **How to revoke one.** Approve a new API wallet with the same name (or a new unnamed one, if the old one had no name) and Hyperliquid drops the old one. It also stops at its expiry date. **Forget key** wipes it from KRONOS.
+
+Real orders are experimental. The signing is tested against Hyperliquid's official test vectors and a mock server, but no real order has been sent with this release yet. Start on testnet.
+
+![Real orders, off](docs/img/50-real-orders-off.png)
+
+The Real orders window as it opens: off, and every order is a paper trade.
+
+1. Make an API wallet on the testnet API page, approve it with your main wallet and copy its private key.
+2. Open **Bot settings** at the bottom of the left rail and click **Real orders**.
+3. Paste the key in **API wallet key** and click **Use key**. The box empties; the key stays in memory only.
+4. Leave **Network** on **Testnet** (Mainnet needs a click and the word MAINNET).
+5. Set **Max order $**. Every real order is cut to this size.
+6. Type **TESTNET** and click **Arm real orders**. KRONOS checks the key with Hyperliquid and names the account it trades for.
+7. **Enter real trade** sends one capped order per click. **Stop real orders** turns real orders off at once.
+
+![Real orders, key loaded on testnet](docs/img/50-real-orders-key-testnet.png)
+
+After step 3: the key is loaded and only its short address shows. Arming still needs the word TESTNET.
+
+![Real orders, armed on testnet](docs/img/50-real-orders-armed-testnet.png)
+
+After step 6: armed on testnet. The red **REAL TESTNET** chip and **Stop real orders** sit in the strategy bar. The picture uses a fake exchange connection with Hyperliquid's public HLP vault as the account and the official test-vector key, so nothing was sent.
+
+Real orders also turn off by themselves after 20 orders in a run, 3 refusals in a row, a refusal that concerns the account, or an order whose outcome is unknown.
+
+Auto sends real orders only when **Auto may send real orders** is ticked too. In replay, on cached candles or with the feed down, entries stay on paper and the strategy bar says paused.
+
 ## What KRONOS does not do
 
-- **No real orders.** Manual and Auto modes trade on paper only.
+- **No real orders unless armed.** Manual and Auto trade on paper until you arm real orders in the Real orders window.
 - **No footprint history.** The buy and sell bars have history. The footprint starts the day you first run the app.
 - **No promise.** A backtest shows the past. Funding in backtests is a flat estimate, and real funding can differ.
 - **No market-wide options view.** One exchange at a time.
@@ -182,3 +224,12 @@ Three warnings, and the page repeats them:
 | "Zoom in to see the footprint" | Candles are too narrow for the cells | Scroll to zoom in, or press + in the chart strip. |
 | "No options are listed for ..." | That exchange has no options for the coin | Switch the source, or pick BTC, ETH or SOL. |
 | A strategy shows "not wired" | A box has an empty input | Wire every input, or delete the box. |
+| "That is not an API wallet key..." | The box held something other than 64 hex characters | Copy the private key again from Hyperliquid's API page. |
+| "That key belongs to a main wallet..." | The key can withdraw, so KRONOS wiped it | Keep it safe and make an API wallet instead. |
+| "Hyperliquid has no record of this API wallet on testnet..." | The API wallet was made on the other network | Make it on the same network, or pick the other one. |
+| "This key is not an API wallet." | The key belongs to a vault or a sub-account | Make an API wallet on Hyperliquid's API page. |
+| "Could not check the key with Hyperliquid..." | No connection, or an unexpected answer | Check the connection and try again. |
+| "real order refused before sending: ..." | Too small for one lot, under $10, no price, or not listed | Raise Max order or the strategy's Risk, or pick a listed coin. Nothing was sent. |
+| "real order not filled: ..." | Hyperliquid said no (margin, no match within 0.5%, $10 minimum) | Read the reason. Three in a row turn real orders off. |
+| "real order outcome unknown: ... may have filled" | The answer was lost or unclear | Check your fills on Hyperliquid before you arm again. Real orders turned off. |
+| "20 real orders this run, the most allowed." | The per-run limit | Restart KRONOS to trade more. |

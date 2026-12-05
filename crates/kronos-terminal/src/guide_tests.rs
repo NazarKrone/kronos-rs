@@ -159,7 +159,7 @@ fn the_guide_renders_every_section_title() {
         .iter()
         .map(|s| s.title)
         .collect();
-    assert_eq!(titles.len(), 11);
+    assert_eq!(titles.len(), 12);
     for title in titles {
         assert!(shows(&h, title), "section {title} is not on the page");
     }

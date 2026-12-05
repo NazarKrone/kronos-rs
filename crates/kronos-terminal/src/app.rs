@@ -11,10 +11,7 @@ use kronos_backtest::{
     montecarlo::{self, McConfig, McResult},
     stats::Stats,
 };
-use kronos_core::{
-    Compiled, Evaluation, OrderIntent, Preset, Side, Tif,
-    exchange::{Executor, PaperExecutor},
-};
+use kronos_core::{Compiled, Evaluation, Preset};
 
 use crate::chart::{ChartState, ManualMark, Overlays};
 use crate::data::{self, Snapshot};
@@ -157,8 +154,12 @@ pub struct Terminal {
     pub options: crate::options_link::OptionsLink,
     /// The tip bar shows a short explanation at the top of every screen.
     pub tips: bool,
+    /// Real orders: off at every start, never saved; see trade_link.
+    pub trade: crate::trade_link::TradeLink,
 }
 
+#[path = "app_entry.rs"]
+mod entry;
 #[path = "app_flow.rs"]
 mod flow_link;
 pub use flow_link::FlowLink;
@@ -179,6 +180,7 @@ impl Terminal {
         let options = crate::options_link::OptionsLink::live();
         let history = crate::flow_history::FlowHistory::live();
         let mut t = Self::assemble(coin, interval, presets, log, (flow, history), options);
+        t.trade = crate::trade_link::TradeLink::live();
         t.snapshot = crate::snapshot::Snapshot::from_env();
         if t.snapshot.is_some() {
             crate::snapshot::Snapshot::configure(&mut t);
@@ -253,6 +255,7 @@ impl Terminal {
             history,
             options,
             tips: true,
+            trade: crate::trade_link::TradeLink::offline(),
         }
     }
 
@@ -594,6 +597,7 @@ impl Terminal {
         }
         self.drain_live(ctx);
         self.history_frame(ctx);
+        self.trade_frame(ctx);
         let now = ctx.input(|i| i.time);
         let every = if self.tape.connected {
             POLL_SECS_LIVE
@@ -607,7 +611,8 @@ impl Terminal {
         ctx.request_repaint_after(std::time::Duration::from_secs(POLL_SECS as u64));
     }
 
-    /// Auto mode: paper-fill once per new closed signal bar. Never touches a real account.
+    /// Auto mode: one entry per new closed signal bar, on paper unless real
+    /// orders are armed and Auto may send real orders is ticked.
     fn auto_trade(&mut self) {
         if self.mode != Mode::Auto || self.replay.is_some() {
             return;
@@ -637,54 +642,12 @@ impl Terminal {
             return;
         }
         let uses_flow = flow_link::uses_order_flow(self.preset());
-        match flow_link::late_signal(uses_flow, close_ms, data::now_ms()) {
+        let now = data::now_ms();
+        let late = flow_link::late_signal(uses_flow, close_ms, now)
+            .or_else(|| self.real_signal_late(close_ms, now));
+        match late {
             Some(note) => self.log.push(note),
             None => self.paper_entry(i, px, "auto"),
-        }
-    }
-
-    pub fn paper_entry(&mut self, idx: usize, px: f64, who: &str) {
-        let p = self.preset().clone();
-        let atr = self
-            .eval
-            .as_ref()
-            .and_then(|e| e.atr.get(idx).copied())
-            .unwrap_or(f64::NAN);
-        let stop = px - p.side.sign() * p.exit.stop_atr * atr;
-        let qty = kronos_core::size_position(
-            self.cfg.start_equity,
-            px,
-            stop,
-            self.cfg.fees.taker + self.cfg.slippage_bps / 10_000.0,
-            &p.risk,
-        );
-        let mut ex = PaperExecutor {
-            fees: self.cfg.fees,
-            slippage_bps: self.cfg.slippage_bps,
-            sz_decimals: self.cfg.sz_decimals,
-        };
-        let order = OrderIntent {
-            coin: self.coin.clone(),
-            is_buy: p.side == Side::Long,
-            px,
-            sz: qty,
-            reduce_only: false,
-            tif: Tif::Ioc,
-        };
-        match ex.place(&order) {
-            Ok(f) => {
-                let t_ms = self.bars()[idx].t_ms;
-                self.manual.push(ManualMark { t_ms, px: f.px });
-                self.log.push(format!(
-                    "paper {} {} {} @ {} ({who}), stop {}",
-                    if order.is_buy { "buy" } else { "sell" },
-                    f.sz,
-                    order.coin,
-                    crate::fmt::px(f.px),
-                    crate::fmt::px(stop)
-                ));
-            }
-            Err(e) => self.log.push(format!("paper order refused: {e}")),
         }
     }
 }

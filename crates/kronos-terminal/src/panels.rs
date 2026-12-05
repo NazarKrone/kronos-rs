@@ -31,7 +31,7 @@ pub(crate) fn bar_frame(fill: Color32) -> Frame {
         .stroke(Stroke::new(1.0, LINE))
 }
 
-fn gold_button(ui: &mut Ui, text: &str) -> egui::Response {
+pub(crate) fn gold_button(ui: &mut Ui, text: &str) -> egui::Response {
     ui.add(
         Button::new(RichText::new(text).color(ON_GOLD).strong())
             .fill(GOLD)
@@ -64,6 +64,7 @@ pub fn draw(t: &mut Terminal, ui: &mut Ui) {
     }
     egui::CentralPanel::no_frame().show(ui, |ui| main_view(t, ui));
     settings_window(t, ui);
+    crate::trade_view::window(t, ui);
 }
 
 fn handle_keys(t: &mut Terminal, ui: &Ui) {
@@ -317,8 +318,9 @@ fn strategy_bar(t: &mut Terminal, ui: &mut Ui) {
                 if hover(chip(ui, "Manual", t.mode == Mode::Manual), "Manual").clicked() {
                     t.mode = Mode::Manual;
                 }
-                let auto = chip(ui, "Auto (paper)", t.mode == Mode::Auto);
-                if hover(auto, "Auto (paper)").clicked() {
+                let auto_text = crate::trade_view::auto_label(t);
+                let auto = chip(ui, auto_text, t.mode == Mode::Auto);
+                if hover(auto, auto_text).clicked() {
                     t.mode = Mode::Auto;
                 }
                 ui.add_space(6.0);
@@ -346,10 +348,12 @@ fn strategy_bar(t: &mut Terminal, ui: &mut Ui) {
                         });
                     hover(r.response, "Signal now");
                 }
-                if hover(gold_button(ui, "Enter trade"), "Enter trade").clicked() && end > 0 {
+                let label = crate::trade_view::enter_label(t);
+                if hover(gold_button(ui, label), label).clicked() && end > 0 {
                     let px = t.bars()[end - 1].close;
                     t.paper_entry(end - 1, px, "manual");
                 }
+                crate::trade_view::bar_chips(ui, t);
                 if let Some(e) = &t.preset_error {
                     let color = if t.needs_condition() { GOLD } else { RED };
                     ui.label(RichText::new(e).color(color).size(12.0));
@@ -492,7 +496,8 @@ fn signal_banner(t: &mut Terminal, ui: &mut Ui) {
                     if hover(chip(ui, "Skip", false), "Skip").clicked() {
                         t.skipped_t = Some(t.bars()[i].t_ms);
                     }
-                    if hover(gold_button(ui, "Enter trade"), "Enter trade").clicked() {
+                    let label = crate::trade_view::enter_label(t);
+                    if hover(gold_button(ui, label), label).clicked() {
                         t.paper_entry(i, px, "manual");
                         t.skipped_t = Some(t.bars()[i].t_ms);
                     }
@@ -694,6 +699,7 @@ fn settings_window(t: &mut Terminal, ui: &mut Ui) {
     let mut changed = false;
     let mut save = false;
     let mut pick = None;
+    let mut real = false;
     egui::Window::new("Bot settings").open(&mut open).resizable(false).default_width(300.0).show(ui.ctx(), |ui| {
         let p = &mut t.presets[t.active];
         egui::Grid::new("settings").num_columns(2).spacing([16.0, 6.0]).show(ui, |ui| {
@@ -714,13 +720,17 @@ fn settings_window(t: &mut Terminal, ui: &mut Ui) {
         });
         pick = flow_source_rows(ui, t.history.from);
         ui.add_space(6.0);
-        ui.label(RichText::new("Fees 0.045% taker, 0.015% maker (Hyperliquid base tier). Paper execution only.").color(DIM).size(11.5));
+        ui.label(RichText::new("Fees 0.045% taker, 0.015% maker (Hyperliquid base tier). Paper unless real orders are armed.").color(DIM).size(11.5));
         if hover(ui.button("Save preset to presets/"), "Save preset to presets/").clicked() {
             save = true;
         }
+        real |= crate::trade_view::open_button(ui);
         ui.label(RichText::new(concat!("v", env!("CARGO_PKG_VERSION"))).color(DIM).monospace().size(10.0));
     });
     t.settings_open = open;
+    if real {
+        t.trade.window_open = true;
+    }
     if let Some(from) = pick {
         t.set_flow_from(ui.ctx(), from);
     }

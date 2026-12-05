@@ -48,7 +48,7 @@ const SECTIONS: &[Section] = &[
         title: "What this is",
         lead: "KRONOS is a desktop app where you build a trading rule, which says when to buy or sell, and test it on crypto prices.",
         blocks: &[Block::Para(
-            "A backtest runs the rule over past prices as if it had traded them, and shows what that would have earned. The app never sends a real order: every trade in it is a paper trade, made with pretend money.",
+            "A backtest runs the rule over past prices as if it had traded them, and shows what that would have earned. Every trade in it is a paper trade, made with pretend money, unless you arm real orders.",
         )],
     },
     Section {
@@ -349,11 +349,33 @@ const SECTIONS: &[Section] = &[
         ],
     },
     Section {
+        title: "Real orders on Hyperliquid",
+        lead: "KRONOS can send real orders to Hyperliquid through an API wallet, a key that trades one account.",
+        blocks: &[
+            Block::Para(
+                "An API wallet is a second key that your Hyperliquid account approves to place trades for it. Hyperliquid's docs give API wallets no withdraw action, but a leaked key can still lose money through trades.",
+            ),
+            Block::Para(
+                "Real orders are off at every start, and nothing about them is saved. KRONOS keeps the key in memory only. This part is experimental: the signing is checked against Hyperliquid's official test cases, but this release has not sent a real order yet, so start on Testnet.",
+            ),
+            Block::Steps(&[
+                "On Hyperliquid's testnet site, app.hyperliquid-testnet.xyz, open the API page, make an API wallet and copy its private key.",
+                "Open Bot settings at the bottom of the left rail and click Real orders.",
+                "Paste the key in API wallet key and click Use key.",
+                "Leave Network on Testnet, set Max order, type TESTNET and click Arm real orders.",
+                "Enter real trade now sends real testnet orders. Stop real orders turns them off.",
+            ]),
+            Block::Para(
+                "Test money comes from Hyperliquid's testnet faucet, which asks for an earlier mainnet deposit from the same address. To stop an API wallet for good, make a new one with the same name on the API page, which drops the old one.",
+            ),
+        ],
+    },
+    Section {
         title: "What this app does not do",
         lead: "KRONOS stays inside these limits.",
         blocks: &[
             Block::Para(
-                "It sends no real orders. Manual and Auto (paper) trade with pretend money only.",
+                "It sends no real order unless you arm real orders in the Real orders window. Until then Manual and Auto (paper) trade with pretend money only.",
             ),
             Block::Para(
                 "It has no footprint from before you first opened it. Older order flow comes from Binance futures, a different exchange.",
@@ -381,6 +403,10 @@ const SECTIONS: &[Section] = &[
 ];
 
 const WORDS: &[&[&str]] = &[
+    &[
+        "API wallet",
+        "A key made on Hyperliquid that can place trades for one account. Hyperliquid's docs list no withdraw action for it.",
+    ],
     &[
         "ATR",
         "Average true range: the average size of a candle's full move over recent candles, in dollars.",
@@ -522,6 +548,7 @@ const WORDS: &[&[&str]] = &[
         "Long",
         "A trade that buys first and gains if the price rises.",
     ],
+    &["Mainnet", "Hyperliquid's real exchange, with real money."],
     &[
         "Maker",
         "The side of a trade whose waiting order was filled by someone else.",
@@ -643,6 +670,10 @@ const WORDS: &[&[&str]] = &[
     &[
         "Target",
         "A price where a winning trade is closed to take the profit.",
+    ],
+    &[
+        "Testnet",
+        "Hyperliquid's practice exchange, with test money.",
     ],
     &[
         "UTC",

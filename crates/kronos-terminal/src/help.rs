@@ -60,7 +60,7 @@ pub fn tab(name: &str) -> Option<&'static str> {
 
 /// Explanation of a labelled control or read-out. See the module note for keys.
 pub fn control(name: &str) -> Option<&'static str> {
-    find(CONTROLS, name)
+    find(CONTROLS, name).or_else(|| find(trade::CONTROLS, name))
 }
 
 fn find(table: &[(&'static str, &'static str)], key: &str) -> Option<&'static str> {
@@ -68,6 +68,9 @@ fn find(table: &[(&'static str, &'static str)], key: &str) -> Option<&'static st
 }
 
 type Table = &'static [(&'static str, &'static str)];
+
+#[path = "help_trade.rs"]
+mod trade;
 
 const SWITCHES: Table = &[
     (
@@ -84,7 +87,7 @@ const SWITCHES: Table = &[
     ),
     (
         "TRD",
-        "Trades: a gold triangle under each candle where the backtest entered, and a circle where it exited. A green circle closed with a profit, a red one with a loss. White triangles mark your own paper entries.",
+        "Trades: a gold triangle under each candle where the backtest entered, and a circle where it exited. A green circle closed with a profit, a red one with a loss. White triangles mark your own entries, paper or real.",
     ),
     (
         "DELTA",
@@ -395,7 +398,7 @@ const CONTROLS: Table = &[
     ),
     (
         "Manual",
-        "In Manual mode the app makes a paper trade only when you click Enter trade. A paper trade uses pretend money.",
+        "In Manual mode the app makes a trade only when you click Enter trade. It is a paper trade, with pretend money, unless real orders are armed.",
     ),
     (
         "Auto (paper)",

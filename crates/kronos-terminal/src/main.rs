@@ -8,9 +8,9 @@ mod builder;
 mod builtin;
 mod chart;
 mod chart_flow;
-mod chart_labels;
 mod chart_footprint;
 mod chart_gex;
+mod chart_labels;
 mod data;
 mod export;
 mod flow;
@@ -40,6 +40,8 @@ mod results_mc;
 mod share;
 mod snapshot;
 mod theme;
+mod trade_link;
+mod trade_view;
 
 fn main() -> eframe::Result {
     let options = eframe::NativeOptions {

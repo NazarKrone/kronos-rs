@@ -3,7 +3,8 @@
 
 //! Exchange-facing pieces that do not need a network: fee model, Hyperliquid
 //! price/size rounding and a paper executor. A live executor implements the
-//! same [`Executor`] trait and is intentionally not part of this crate.
+//! same [`Executor`] trait; KRONOS ships one in the kronos-hyperliquid crate,
+//! outside this crate.
 
 use serde::{Deserialize, Serialize};
 

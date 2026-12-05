@@ -11,11 +11,13 @@ eframe = "0.37"
 kronos-backtest = { version = "0.1.0", path = "../kronos-backtest" }
 kronos-core = { version = "0.1.0", path = "../kronos-core" }
 kronos-flowhist = { version = "0.1.0", path = "../kronos-flowhist" }
+kronos-hyperliquid = { version = "0.1.0", path = "../kronos-hyperliquid" }
 kronos-options = { version = "0.1.0", path = "../kronos-options" }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
 tungstenite = { version = "0.30", features = ["rustls-tls-webpki-roots"] }
 ureq = "3.5.2"
+zeroize = "1.9.2"
 
 [dev-dependencies]
-egui_kittest = "0.37"
+egui_kittest = { version = "0.37", features = ["wgpu", "snapshot"] }

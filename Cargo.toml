@@ -4,6 +4,7 @@ members = [
     "crates/kronos-core",
     "crates/kronos-backtest",
     "crates/kronos-flowhist",
+    "crates/kronos-hyperliquid",
     "crates/kronos-options",
     "crates/kronos-terminal",
 ]

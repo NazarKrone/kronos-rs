@@ -2,27 +2,44 @@
 
 A perps strategy terminal in Rust. You build entry rules as a small node graph, watch them fire on live Hyperliquid candles, replay the past candle by candle, and see an honest backtest of the same rules.
 
+## What it looks like
+
+![The main trading page: live SOL 4h candles with a strategy's signals and trades, and order flow under the candles](docs/img/01-chart.png)
+
+The main trading page: live candles, the strategy bar on top, a signal that fired on the last candle, and buying minus selling (order flow) under the price.
+
+![The flagship strategy on SOL 4h, with its signals and backtest trades on the chart](docs/img/02-flagship.png)
+
+The flagship strategy, VWAP stretch with trend vote, on SOL 4h: blue triangles are its signals, gold triangles and circles are the trades its backtest took.
+
+![The flagship strategy's graph in the builder, with its backtest result below](docs/img/03-builder.png)
+
+The same strategy as a graph of 28 boxes in the builder, with its backtest result below.
+
+The pictures were taken on 5 December 2026 on live public data, so the numbers in them differ a little from the table under "Built-in strategies", which ends on 30 November 2026.
+
 New here? Open the app and click the **Guide** icon on the left rail (the circled i): it explains every screen from zero, for someone who has never traded. `MANUAL.md` is the same idea on paper, with pictures. This file is the full reference.
 
 ## What you get
 
 - **Node graph engine.** A strategy is a graph of small nodes (RSI, Bollinger, VWAP, swing fib, comparisons, and/or) saved as plain JSON. You can diff a preset like code.
 - **A backtester that does not flatter you.** Fills happen at the next bar's open. If the stop and target sit inside the same candle, the stop counts first. Taker fees, slippage and a flat hourly funding charge come off every trade.
-- **No keys, no account.** Everything comes from public endpoints: candles, funding, open interest and the live feed from Hyperliquid, the buy / sell split of past candles from Binance futures, option data from Bybit and Deribit. The table under "What the app connects to" lists each one. The last candle load is cached in `.cache/kronos-terminal` under your home folder, so the terminal still opens offline.
+- **No keys needed to start.** Everything comes from public endpoints: candles, funding, open interest and the live feed from Hyperliquid, the buy / sell split of past candles from Binance futures, option data from Bybit and Deribit. The table under "What the app connects to" lists each one. The last candle load is cached in `.cache/kronos-terminal` under your home folder, so the terminal still opens offline.
 - **GPU terminal.** It runs on egui and wgpu with no web view, so it opens instantly and idles near zero CPU.
 - **Replay mode.** Step forward one candle at a time with the arrow keys. Signals, fib levels and trades only show what was knowable at that candle.
-- **Paper trading.** Manual and Auto (paper) modes fill simulated orders through the included `PaperExecutor`. Nothing is ever sent to an exchange.
+- **Paper first, real orders optional.** Manual and Auto (paper) fill simulated orders through `PaperExecutor`. Real orders (experimental) exist only after you load an API wallet key and arm them in the Real orders window; testnet is the default. See "Connect your Hyperliquid API wallet" below.
 - **Order flow with history.** Buy minus sell (delta) under every candle and a CVD line, for the whole loaded history, from Binance futures. On top of that the app records Hyperliquid's own flow while it is open, which feeds the footprint (buy and sell volume at each price inside a candle). A volume profile comes from the candles. Nothing is ever filled in by guessing.
 - **Option levels, on the chart and on their own page.** The gamma flip and the strikes with the most call and put gamma are drawn on the price chart (the GEX switch). The Options page adds gamma exposure, delta exposure and net drift per strike, from the public option markets of Bybit and Deribit. Labelled as a model where it is one.
 - **It explains itself.** A Guide page, one or two plain sentences at the top of every screen, and a hover explanation on the chart switches, the cards and the main controls, written for a reader who has never traded and checked against the code.
 
 ## What the app connects to
 
-No account and no key anywhere. These are the only servers the app contacts, all of them public market-data endpoints. It sends nothing about you beyond what any web request carries.
+No account and no key are needed. These are the only servers the app contacts. Until you connect an API wallet, all of them are public market-data endpoints, and the app sends nothing about you beyond what any web request carries. While it checks a key or while real orders are armed, it also sends the API wallet's public address and your signed orders to Hyperliquid.
 
 | Server | What for | When |
 |---|---|---|
-| `api.hyperliquid.xyz` | Candles, funding, open interest, the live trade and quote feed | Always |
+| `api.hyperliquid.xyz` | Candles, funding, open interest, the live trade and quote feed and, while arming or armed on mainnet, the key check, asset list, prices and signed orders (`/exchange`) | Always |
+| `api.hyperliquid-testnet.xyz` | Key check, asset list, prices and signed orders on testnet | Only while arming or armed on testnet |
 | `fapi.binance.com` | The buy / sell split of past candles | While **Order flow from** is set to Binance futures (the default, in Bot settings) |
 | `api.bybit.com` or `www.deribit.com` | Option data for the GEX lines and the Options page | While the GEX chart switch is on (the default) with the chart showing and replay off, or while the Options page is open |
 
@@ -211,6 +228,7 @@ Both sit in the builder's top bar.
 | `kronos-core` | Bars, indicators, the node graph, presets, risk sizing, Hyperliquid price and size rounding, paper executor. No network, no clock. |
 | `kronos-backtest` | Bar replay with next-open fills, stop-first ordering, gap fills, fees, slippage, funding, daily loss stop, cooldown. Stats, Monte Carlo, out-of-sample split and cost stress. |
 | `kronos-flowhist` | Taker buy and sell volume of past candles from Binance's public futures candles, matched to the app's candles, with a background link that keeps it current. No UI. |
+| `kronos-hyperliquid` | API wallet signing, the live executor and the few info reads it needs. No UI. |
 | `kronos-options` | Option chains and option trades from Bybit and Deribit turned into gamma exposure, delta exposure, the flip level and net drift. No UI. |
 | `kronos-terminal` | The desktop app: chart, node builder, results drawer, options page, settings. |
 
@@ -244,11 +262,57 @@ Drop any `*.json` preset into a `presets/` folder next to where you run the app 
 - Signals only read **closed** candles. The forming candle is drawn but never evaluated.
 - A preset that fails validation (unknown node, cycle, wrong input count, bad parameter) never runs.
 - Timestamps that look like seconds instead of milliseconds are rejected.
-- The included `PaperExecutor` and the backtester round prices and sizes to Hyperliquid's tick and lot rules. A live executor you write must do the same.
+- The included `PaperExecutor`, the live executor in `kronos-hyperliquid` and the backtester round prices and sizes to Hyperliquid's tick and lot rules.
+
+## Connect your Hyperliquid API wallet (optional)
+
+KRONOS can send real orders to Hyperliquid. It is off by default, and testnet comes first.
+
+**Experimental.** The order signing is proven against Hyperliquid's official test vectors and against a mock server in the tests. No real order has been sent with this release yet. If you are among the first to use it, start on Testnet and check every order on Hyperliquid's own site.
+
+![The Real orders window when it is off: every order is a paper trade](docs/img/50-real-orders-off.png)
+
+Off, the state at every start. Every order is a paper trade.
+
+![The Real orders window with an API wallet key loaded and Testnet chosen](docs/img/50-real-orders-key-testnet.png)
+
+A key loaded on Testnet. The key itself is never shown, only the short address of its API wallet. Arming still needs the word `TESTNET`.
+
+![The Real orders window armed on Testnet, with the red chip and the Stop button in the strategy bar](docs/img/50-real-orders-armed-testnet.png)
+
+Armed on Testnet. The red **REAL TESTNET** chip and **Stop real orders** sit in the strategy bar, and **Enter trade** becomes **Enter real trade**. The account shown is Hyperliquid's public HLP vault and the key is the official test-vector key: the picture uses a fake exchange connection, and nothing was sent.
+
+**What an API wallet is.** A second key that your Hyperliquid account approves to place trades for it (the docs also call it an agent wallet). It signs orders for your account. Hyperliquid's docs give it no withdraw action: it can trade, it cannot withdraw. A leaked key can still lose money through bad trades. KRONOS never asks for your main wallet key, and refuses one if you paste it.
+
+**Make one.** Open the API page of the Hyperliquid web app: `https://app.hyperliquid.xyz/API` on mainnet, or the same page on the testnet site `app.hyperliquid-testnet.xyz`. Make an API wallet, approve it with your main wallet and copy its private key. Testnet money comes from Hyperliquid's testnet faucet, which asks for an earlier mainnet deposit from the same address.
+
+**Revoke one.** Hyperliquid drops an API wallet when you approve a new one with the same name (or a new unnamed one, if the old one had no name), when it reaches its expiry date, or when the account has no funds left. Do that at once if you think the key leaked. In KRONOS, **Forget key** wipes it from memory.
+
+**Connect, step by step.**
+
+1. Open **Bot settings** at the bottom of the left rail and click **Real orders**.
+2. Paste the key in **API wallet key** and click **Use key**. The box empties; the key stays in memory only.
+3. Leave **Network** on **Testnet**. Mainnet needs a click and the word `MAINNET` later.
+4. Set **Max order $**. Every real order is cut to this size.
+5. Type `TESTNET` and click **Arm real orders**. KRONOS asks Hyperliquid whether the key is an API wallet and shows the account it trades for.
+6. **Enter real trade** sends one capped order per click. **Stop real orders** turns real orders off at once.
+
+The rails, in detail:
+
+- **Off at every start.** Nothing about real orders is saved: no key, no armed state, no network choice. The key stays in memory only, is wiped when dropped, and never goes into a preset, a share, an export, the log or an error.
+- **Testnet is the default.** Mainnet needs a click on the Mainnet chip and the word `MAINNET`.
+- **The key check.** Arming asks Hyperliquid (`userRole`) whether the key is an API wallet and of which account, and shows that account. A main wallet key is refused and wiped. Arming needs the typed word, never one click.
+- **Max order $** (25 at every start, 12 to 10,000) caps every real order and is locked while armed.
+- **Kill switch.** **Stop real orders** (in the window and in the strategy bar) turns real orders off at once. So do **Forget key**, loading a new key and changing the network. An order already on its way can still fill.
+- **Auto** sends real orders only when **Auto may send real orders** is ticked as well, and only on a candle that closed under 60 s ago.
+- **Paused** in replay, on cached candles or with the feed down: entries stay on paper.
+- **Auto-stops.** Real orders turn off after 20 orders in a run (until restart), after 3 refusals in a row, after any answer that means stop (unknown API wallet, no deposit, a resting order) and after any order whose outcome is unknown. An unknown outcome says the order may have filled: check your fills on Hyperliquid before you arm again.
+- **Orders** are IOC limits (fill at once or cancel) at the fresh mid plus or minus 0.5%, cut to Max order $, at least Hyperliquid's $10 minimum. The signing follows Hyperliquid's python SDK and is tested against its official vectors.
+- **The log** names the API wallet and the account by short address only, plus each order going out, its fill or the plain reason it did not fill.
 
 ## What is not in here
 
-- **Live execution.** `Executor` is a trait. The included `PaperExecutor` never touches an account. A live executor needs your own signer and your own risk review.
+- **Stops and targets on the exchange.** Real orders send the entry only.
 - **Footprint history.** The delta bars, the CVD line and the two order-flow nodes have history from Binance futures. The footprint (volume per price inside a candle) exists only for candles recorded while the app was open, and `liq_imbalance` has no feed at all.
 - **A market-wide options view.** The options page shows one exchange at a time. It does not add exchanges together, and it does not know who holds which side.
 - **A promise.** The built-in strategies made money in the backtest described above, and that is all a backtest shows. Run the Stress test and Monte Carlo tabs before trusting any strategy with money.

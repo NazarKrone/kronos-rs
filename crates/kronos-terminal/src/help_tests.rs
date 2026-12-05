@@ -114,7 +114,7 @@ const SCREENS: [Screen; 5] = [
 ];
 
 fn every_text() -> impl Iterator<Item = (&'static str, &'static str)> {
-    [SWITCHES, TABS, CARDS, CONTROLS]
+    [SWITCHES, TABS, CARDS, CONTROLS, trade::CONTROLS]
         .into_iter()
         .flatten()
         .copied()
@@ -147,6 +147,16 @@ fn keys_are_unique_in_each_table() {
         keys.dedup();
         assert_eq!(keys.len(), n, "a key repeats");
     }
+    // The Real orders keys share `control` with CONTROLS, so they are unique across both.
+    let mut keys: Vec<&str> = CONTROLS
+        .iter()
+        .chain(trade::CONTROLS)
+        .map(|(k, _)| *k)
+        .collect();
+    keys.sort_unstable();
+    let n = keys.len();
+    keys.dedup();
+    assert_eq!(keys.len(), n, "a Real orders key repeats a control key");
 }
 
 #[test]
@@ -344,6 +354,7 @@ fn interface_code() -> String {
         include_str!("options_view.rs"),
         include_str!("builder.rs"),
         include_str!("graph_view.rs"),
+        include_str!("trade_view.rs"),
     ]
     .map(code_only)
     .join("\n")
@@ -353,7 +364,8 @@ fn interface_code() -> String {
 fn every_control_key_is_text_that_is_on_screen() {
     let code = interface_code();
     let mut missing = Vec::new();
-    for (key, _) in CONTROLS.iter().filter(|(k, _)| !DESCRIPTIVE.contains(k)) {
+    let all = CONTROLS.iter().chain(trade::CONTROLS);
+    for (key, _) in all.filter(|(k, _)| !DESCRIPTIVE.contains(k)) {
         missing.extend(key.split(" > ").filter(|part| !on_screen(&code, part)));
     }
     assert!(missing.is_empty(), "not found on screen: {missing:?}");

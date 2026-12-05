@@ -1,0 +1,19 @@
+[package]
+name = "kronos-hyperliquid"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Hyperliquid order connector for KRONOS: API wallet signing, a live executor and the few public info reads it needs. No UI."
+
+[dependencies]
+kronos-core = { version = "0.1.0", path = "../kronos-core" }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+thiserror = "2.0.21"
+ureq = "3.5.2"
+k256 = { version = "0.13.4", default-features = false, features = ["ecdsa", "arithmetic", "std"] }
+sha3 = "0.10.9"
+rmp-serde = "1.3.1"
+zeroize = "1.9.2"
+hex = "0.4.3"

@@ -36,8 +36,11 @@ fn guide_texts(with_words: bool) -> Vec<(&'static str, &'static str)> {
 /// The help texts, read through their public lookups.
 fn help_texts() -> Vec<&'static str> {
     use crate::help::{Screen, card, control, switch, tab, tip};
-    let names = include_str!("help.rs");
-    let keys = crate::help::tests::literals(&code_only(names));
+    let names = [include_str!("help.rs"), include_str!("help_trade.rs")];
+    let keys: Vec<_> = names
+        .iter()
+        .flat_map(|src| crate::help::tests::literals(&code_only(src)))
+        .collect();
     let mut out: Vec<&'static str> = keys
         .iter()
         .filter_map(|(_, k)| switch(k).or(tab(k)).or(card(k)).or(control(k)))
@@ -89,6 +92,7 @@ fn the_sections_come_in_the_asked_order() {
             "Is the result any good",
             "Order flow in one minute",
             "Options, GEX and DEX in one minute",
+            "Real orders on Hyperliquid",
             "What this app does not do",
             "Words",
         ]
@@ -269,6 +273,30 @@ fn every_label_the_steps_click_is_on_screen() {
         "Short",
         "Backtest",
         "Save",
+    ];
+    for label in clicked {
+        assert!(on_screen(&code, label), "{label} is not on screen");
+        assert!(steps.contains(label), "the steps never use {label}");
+    }
+}
+
+#[test]
+fn every_label_the_real_steps_click_is_on_screen() {
+    let code = [include_str!("panels.rs"), include_str!("trade_view.rs")]
+        .map(code_only)
+        .join("\n");
+    let steps = steps_of("Real orders on Hyperliquid").join(" ");
+    let clicked = [
+        "Bot settings",
+        "Real orders",
+        "API wallet key",
+        "Use key",
+        "Network",
+        "Testnet",
+        "Max order",
+        "Arm real orders",
+        "Enter real trade",
+        "Stop real orders",
     ];
     for label in clicked {
         assert!(on_screen(&code, label), "{label} is not on screen");
